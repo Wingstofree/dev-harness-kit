@@ -33,7 +33,7 @@ let root;
 try {
   root = git(cwd, ['rev-parse', '--show-toplevel']);
 } catch {
-  console.error('Not inside a git repository. Run inside the target project or pass --project <dir>.');
+  console.error('不在 git 仓库内。请在目标项目内运行，或使用 --project <目录>。');
   process.exit(1);
 }
 
@@ -122,7 +122,7 @@ for (const comp of manifest.components) {
   if (comp.mode === 'merge-hooks') {
     const settings = exists ? readJsonSafe(target) : null;
     if (exists && !settings) {
-      plan.push({ action: 'skip-conflict', comp, reason: 'existing settings.json is not valid JSON' });
+      plan.push({ action: 'skip-conflict', comp, reason: '现有 settings.json 不是合法 JSON' });
       continue;
     }
     const pending = exists ? mergeHooks(JSON.parse(JSON.stringify(settings)), settingsTpl) : 0;
@@ -133,17 +133,27 @@ for (const comp of manifest.components) {
   plan.push({ action: exists ? 'skip-exists' : 'create', comp });
 }
 
+const ACTION_LABELS = {
+  create: '创建',
+  append: '追加',
+  'merge-hooks': '合并hooks',
+  'skip-exists': '跳过(已存在)',
+  'skip-equivalent': '跳过(等价)',
+  'skip-platform': '跳过(平台)',
+  'skip-conflict': '跳过(冲突)',
+};
+
 for (const item of plan) {
   const note = item.reason
-    ? ` (${item.reason})`
+    ? `（${item.reason}）`
     : item.pending
-      ? ` (+${item.pending} hooks)`
+      ? `（新增 ${item.pending} 个 hook）`
       : '';
-  console.log(`[${item.action.toUpperCase()}] ${item.comp.target}${note}`);
+  console.log(`[${ACTION_LABELS[item.action] || item.action}] ${item.comp.target}${note}`);
 }
 
 if (!apply) {
-  console.log('\nDry run only. Re-run with --apply to install.');
+  console.log('\n仅演练，未改动文件。加 --apply 执行安装。');
   process.exit(0);
 }
 
@@ -185,4 +195,4 @@ for (const item of plan) {
   }
 }
 
-console.log(`\nApplied: ${changes} change(s). Next: node bin/doctor.mjs --project "${root}"`);
+console.log(`\n已应用 ${changes} 处变更。下一步：node bin/doctor.mjs --project "${root}"`);

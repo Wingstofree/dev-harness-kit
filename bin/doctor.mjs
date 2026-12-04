@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Verify an installed dev-harness-kit work layer.
-// Usage: node bin/doctor.mjs [--project <dir>]
+// 校验已安装的 dev-harness-kit 工作层。
+// 用法: node bin/doctor.mjs [--project <dir>]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -27,9 +27,9 @@ function git(dir, argv) {
 let root;
 try {
   root = git(cwd, ['rev-parse', '--show-toplevel']);
-  check('FAIL', 'git repository', true);
+  check('FAIL', 'git 仓库', true);
 } catch {
-  check('FAIL', 'git repository', false, 'not inside a git repository');
+  check('FAIL', 'git 仓库', false, '不在 git 仓库内');
 }
 
 if (!root) {
@@ -61,39 +61,39 @@ function collectHookNames(settings) {
   return map;
 }
 
-check('FAIL', 'AGENTS.md', existsSync(join(root, 'AGENTS.md')), 'missing entry file');
-check('FAIL', 'memory index', existsSync(join(root, '.qoder/memory/MEMORY.md')), 'missing .qoder/memory/MEMORY.md');
-check('WARN', 'active context', existsSync(join(root, '.qoder/memory/active-context.md')), 'missing .qoder/memory/active-context.md');
+check('FAIL', 'AGENTS.md 入口', existsSync(join(root, 'AGENTS.md')), '缺少入口文件');
+check('FAIL', '记忆索引 MEMORY.md', existsSync(join(root, '.qoder/memory/MEMORY.md')), '缺少 .qoder/memory/MEMORY.md');
+check('WARN', '活动上下文 active-context.md', existsSync(join(root, '.qoder/memory/active-context.md')), '缺少 .qoder/memory/active-context.md');
 
 const hookFiles = ['auto-git-add.mjs', 'memory-ledger.mjs', 'inject-context.mjs'];
 for (const name of hookFiles) {
   const file = join(root, '.qoder/hooks', name);
   const exists = existsSync(file);
-  check('FAIL', `hook ${name}`, exists, 'missing file');
+  check('FAIL', `hook 文件 ${name}`, exists, '缺少文件');
   if (exists) {
     const ret = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8', windowsHide: true });
     const ok = ret.status === 0;
     const detail = ok ? '' : (ret.stderr || '').split('\n')[0];
-    check('FAIL', `syntax ${name}`, ok, detail);
+    check('FAIL', `语法 ${name}`, ok, detail);
   }
 }
 if (isWin) {
-  check('WARN', 'hook notify.ps1', existsSync(join(root, '.qoder/hooks/notify.ps1')), 'missing (Windows reminder)');
+  check('WARN', 'hook 文件 notify.ps1', existsSync(join(root, '.qoder/hooks/notify.ps1')), '缺少（Windows 完成提醒）');
 }
 
 const settingsPath = join(root, '.qoder/settings.json');
 const settings = readJsonSafe(settingsPath);
-check('FAIL', 'settings.json parse', !!settings, 'missing or invalid .qoder/settings.json');
+check('FAIL', 'settings.json 解析', !!settings, '缺少或非法 .qoder/settings.json');
 if (settings) {
   const names = collectHookNames(settings);
   const inEvent = (name, event) => !!(names.get(name) && names.get(name).has(event));
-  check('FAIL', 'hook entry SessionStart/baseline', inEvent('auto-git-add-baseline', 'SessionStart'));
-  check('FAIL', 'hook entry UserPromptSubmit/baseline', inEvent('auto-git-add-baseline', 'UserPromptSubmit'));
-  check('FAIL', 'hook entry Stop/stage', inEvent('auto-git-add-stage', 'Stop'));
-  check('WARN', 'hook entry SessionStart/inject', inEvent('inject-active-context', 'SessionStart'));
-  check('WARN', 'hook entry PreCompact/ledger', inEvent('memory-ledger-precompact', 'PreCompact'));
-  check('WARN', 'hook entry Stop/ledger', inEvent('memory-ledger-stop', 'Stop'));
-  if (isWin) check('WARN', 'hook entry Stop/notify', inEvent('win-task-done', 'Stop'));
+  check('FAIL', 'hook 条目 SessionStart/baseline', inEvent('auto-git-add-baseline', 'SessionStart'));
+  check('FAIL', 'hook 条目 UserPromptSubmit/baseline', inEvent('auto-git-add-baseline', 'UserPromptSubmit'));
+  check('FAIL', 'hook 条目 Stop/stage', inEvent('auto-git-add-stage', 'Stop'));
+  check('WARN', 'hook 条目 SessionStart/inject', inEvent('inject-active-context', 'SessionStart'));
+  check('WARN', 'hook 条目 PreCompact/ledger', inEvent('memory-ledger-precompact', 'PreCompact'));
+  check('WARN', 'hook 条目 Stop/ledger', inEvent('memory-ledger-stop', 'Stop'));
+  if (isWin) check('WARN', 'hook 条目 Stop/notify', inEvent('win-task-done', 'Stop'));
 }
 
 let ignoreOk = false;
@@ -103,7 +103,7 @@ try {
 } catch {
   ignoreOk = false;
 }
-check('FAIL', 'gitignore covers .qoder/ and .agents/', ignoreOk);
+check('FAIL', 'gitignore 覆盖 .qoder/ 与 .agents/', ignoreOk);
 
 let ignored = false;
 try {
@@ -112,25 +112,26 @@ try {
 } catch {
   ignored = false;
 }
-check('FAIL', 'settings.local.json is ignored', ignored, 'credentials file would be committed');
+check('FAIL', 'settings.local.json 已被忽略', ignored, '凭据文件会被提交');
 
 const ledger = join(root, '.qoder/memory/.ledger.log');
 if (existsSync(ledger)) {
   const size = statSync(ledger).size;
-  check('INFO', 'session ledger', true, `${size} bytes (last: read file manually)`);
+  check('INFO', '会话台账', true, `${size} 字节（内容请自行查看）`);
 } else {
-  check('INFO', 'session ledger', true, 'no ledger yet (created on first Stop/PreCompact)');
+  check('INFO', '会话台账', true, '尚无台账（首次 Stop/PreCompact 时创建）');
 }
 
 function report() {
+  const LEVELS = { PASS: '通过', FAIL: '失败', WARN: '警告', INFO: '信息' };
   let failed = 0;
   for (const item of results) {
-    const status = item.level === 'INFO' ? 'INFO' : item.ok ? 'PASS' : item.level;
+    const status = item.level === 'INFO' ? LEVELS.INFO : item.ok ? LEVELS.PASS : LEVELS[item.level];
     if (!item.ok && item.level === 'FAIL') failed += 1;
     const detail = item.detail && (!item.ok || item.level === 'INFO') ? ` — ${item.detail}` : '';
     console.log(`[${status}] ${item.name}${detail}`);
   }
-  console.log(failed ? `\n${failed} check(s) failed.` : '\nAll required checks passed.');
+  console.log(failed ? `\n${failed} 项检查失败。` : '\n所有必需检查通过。');
   process.exit(failed ? 1 : 0);
 }
 

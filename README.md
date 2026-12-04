@@ -35,6 +35,8 @@
 
 方式一（推荐，交给 agent）：把本仓库安装为用户级 skill 后，在目标项目中新开会话并说"给这个项目初始化 AI 工作层"。
 
+安装过程的对话与报告默认使用中文（跟随你的输入语言；仅输入命令时默认中文）。
+
 ```bash
 # 安装 skill（全局，一次即可）——目录名即 skill 名
 ln -s /path/to/dev-harness-kit ~/.agents/skills/dev-harness-kit   # Windows 用 mklink /J 或直接复制
@@ -97,6 +99,8 @@ Design stance:
 ### Quick start
 
 Option A (recommended): install this repo as a user-level skill, open a new session in the target project, and ask the agent to "bootstrap the AI work layer".
+
+The bootstrap conversation defaults to Chinese unless you use another language; script output is Chinese.
 
 Option B (deterministic scripts):
 

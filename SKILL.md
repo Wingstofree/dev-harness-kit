@@ -1,9 +1,9 @@
 ---
-name: osp-harness-kit
+name: dev-harness-kit
 description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入口、索引式记忆、git 自动暂存与 Windows 完成提醒 hooks、gitignore 卫生）。当用户要求给项目初始化/安装 AI 工作层、复用 harness、bootstrap harness、搭建项目记忆与钩子时使用。只安装机制与模板，不携带领域知识。
 ---
 
-# OSP Harness Kit（项目引导安装器）
+# Dev Harness Kit（项目引导安装器）
 
 把一套轻量、文件式、证据驱动的 AI 工作层装进当前项目。目标是让本项目会话具备：指针式入口、按需加载的记忆、确定性的零判断钩子。只安装机制，不写领域 skill、不改 MCP 配置、不提交 git。
 

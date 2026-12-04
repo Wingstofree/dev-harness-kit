@@ -36,6 +36,12 @@
       "mode": "merge-hooks"
     },
     {
+      "type": "template",
+      "id": "project-map",
+      "source": "templates/project-map.md.tpl",
+      "handledBy": "agent"
+    },
+    {
       "type": "script",
       "id": "auto-git-add",
       "source": "scripts/auto-git-add.mjs",

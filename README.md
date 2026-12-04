@@ -37,6 +37,8 @@
 
 安装过程的对话与报告默认使用中文（跟随你的输入语言；仅输入命令时默认中文）。
 
+安装完成后可选做一次**证据式记忆初始化**：只记录仓库内可验证的构建/测试命令与模块根（逐条带证据路径），生成 `project-map.md` 并登记索引；不写推断、评价或业务描述。
+
 ```bash
 # 安装 skill（全局，一次即可）——目录名即 skill 名
 ln -s /path/to/dev-harness-kit ~/.agents/skills/dev-harness-kit   # Windows 用 mklink /J 或直接复制
@@ -101,6 +103,8 @@ Design stance:
 Option A (recommended): install this repo as a user-level skill, open a new session in the target project, and ask the agent to "bootstrap the AI work layer".
 
 The bootstrap conversation defaults to Chinese unless you use another language; script output is Chinese.
+
+After installation, an optional evidence-based memory seed can be created: a `project-map.md` recording only verifiable build/test commands and module roots, each with an evidence path. No guesses, reviews or business descriptions are written.
 
 Option B (deterministic scripts):
 

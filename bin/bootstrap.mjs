@@ -104,6 +104,7 @@ function settingsTemplateForPlatform() {
 const plan = [];
 for (const comp of manifest.components) {
   if (comp.type !== 'template' && comp.type !== 'script') continue;
+  if (comp.handledBy === 'agent') continue;
   if (!platformOk(comp)) {
     plan.push({ action: 'skip-platform', comp });
     continue;

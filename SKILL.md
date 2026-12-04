@@ -18,7 +18,7 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 入口与�
 3. 只读清点现状：`AGENTS.md` / `CLAUDE.md`、`.qoder/settings.json`、`.qoder/settings.local.json`（含 `mcpServers`）、`.qoder/hooks/`、`.qoder/memory/`、`.gitignore`。
 4. 先输出安装计划。推荐先跑确定性脚本（相对本 SKILL.md 所在目录解析）：
    `node bin/bootstrap.mjs --project <项目根> --dry-run`
-   脚本只读、不改文件；把它输出并入计划，冲突项（`SKIP-EXISTS` / `SKIP-CONFLICT`）按 §1 逐项询问用户。
+   脚本只读、不改文件；把它输出并入计划，冲突项（`跳过` 类动作）按 §1 逐项询问用户。
 
 ## 1. 生成与合并
 
@@ -34,7 +34,7 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 入口与�
 | `.qoder/hooks/memory-ledger.mjs` | `scripts/memory-ledger.mjs` | 同上 |
 | `.qoder/hooks/inject-context.mjs` | `scripts/inject-context.mjs` | 同上 |
 | `.qoder/hooks/notify.ps1`（仅 Windows） | `scripts/notify.ps1` | 同上 |
-| `.qoder/settings.json` | `templates/settings.json.tpl` | 已存在：按 hook `name` 去重合并缺失条目，保留用户现有配置 |
+| `.qoder/settings.json` | `templates/settings.json.tpl` | 已存在：按 事件+name 去重合并缺失条目，保留用户现有配置 |
 
 规则：
 
@@ -78,25 +78,43 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 入口与�
 
 ## 4. 验证（必须执行）
 
-1. 首选自检脚本：`node bin/doctor.mjs --project <项目根>`，要求 "All required checks passed"。
+1. 首选自检脚本：`node bin/doctor.mjs --project <项目根>`，要求 "所有必需检查通过"。
 2. 脚本不可用时手工核对：`node --check` 各 hook 脚本；`.qoder/settings.json` 可 JSON 解析；Windows 下 `notify.ps1` 语法通过；`git status --porcelain` 不出现 `.qoder/`、`.agents/`。
 3. 若安装了 MCP：确认写入的 settings 文件 JSON 合法且仍被 git 忽略。
 4. 输出安装报告：已安装、已合并、已跳过（含原因）、平台限制。
 
-## 5. 交付说明
+## 5. 可选：项目记忆初始化
+
+安装完成并通过验证后，询问用户一次："是否做一次简报式记忆初始化？"（推荐做，可跳过；跳过则不写任何记忆内容）。
+
+若用户同意，只记录仓库内可直接验证的事实，生成一个 `project-map.md` 主题文件（模板：`templates/project-map.md.tpl`，相对本 SKILL.md 所在目录解析）：
+
+1. 构建/测试命令：以项目里真实存在的脚本、配置文件为依据（如 `pom.xml`、`package.json` 的 scripts、`Makefile`），不推测。
+2. 模块根目录与入口文件：只写实际存在的目录与文件，使用相对路径。
+3. 每条事实带证据路径；无法验证的信息一律不写。
+4. 禁止写入：框架/版本推断、架构评价、业务描述、凭证、地址、现库统计。
+
+完成后：
+
+- 在 `.qoder/memory/MEMORY.md` 索引登记一行（主题文件、覆盖范围、关键词）；
+- 在 `.qoder/memory/active-context.md` 的"下一步"写一句建议；
+- 若项目已有同名主题文件，合并而非覆盖。
+
+## 6. 交付说明
 
 - 下次会话起生效：会话开始自动注入 `active-context.md`；随后先读 `MEMORY.md` 索引，按任务只读 1–3 个主题文件。
 - `PreCompact` / `Stop` 时自动向 `.qoder/memory/.ledger.log` 追加一行会话台账（零判断，仅供追溯）。
+- 若做了记忆初始化：确认 `MEMORY.md` 已登记 `project-map.md`。
 - 记忆归档规则见 `references/principles.md`；真实落地案例见 `references/worked-example.md`。
-- 卸载：删除上表生成的文件，并从 `settings.json` 移除对应 hooks 条目。
+- 卸载：删除 §1 表格中的文件，并从 `settings.json` 移除对应 hooks 条目。
 
-## 6. 明确不做
+## 7. 明确不做
 
 - 不写任何领域开发规范 skill（领域知识由各项目自行沉淀；随附通用工作流 skill 见 §2）。
 - 默认不修改 MCP 服务器、权限策略与模型配置；用户明确选择时按 §3 安装 MCP（凭据只进被忽略的本地文件）。
 - 不执行 `git add` / `git commit`。
 
-## 7. 何时不用
+## 8. 何时不用
 
 - 项目不是 git 仓库，或用户只想要单点配置（如只要记忆不要 hooks）。
 - 目标机器非 Windows 且用户坚持要求完成提醒。

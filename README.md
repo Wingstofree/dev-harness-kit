@@ -33,18 +33,18 @@
 
 ### 快速开始
 
-方式一（推荐，交给 agent）：把本仓库安装为用户级 skill 后，在目标项目中新开会话并说"给这个项目初始化 AI 工作层"。
+**一行安装（Windows，PowerShell）**——自动下载到 `%USERPROFILE%\.dev-harness-kit` 并注册全局 skill，装完即可在任意会话使用 `/dev-harness-kit`：
 
-安装过程的对话与报告默认使用中文（跟随你的输入语言；仅输入命令时默认中文）。
-
-安装完成后可选做一次**证据式记忆初始化**：只记录仓库内可验证的构建/测试命令与模块根（逐条带证据路径），生成 `project-map.md` 并登记索引；不写推断、评价或业务描述。
-
-```bash
-# 安装 skill（全局，一次即可）——目录名即 skill 名
-ln -s /path/to/dev-harness-kit ~/.agents/skills/dev-harness-kit   # Windows 用 mklink /J 或直接复制
+```powershell
+irm https://raw.githubusercontent.com/Wingstofree/dev-harness-kit/main/install.ps1 | iex
 ```
 
-方式二（确定性脚本，可人工审查）：
+- 网络受限：先把 `$env:DHK_ZIP_URL` 设为可达的 zip 地址，再执行上面的命令；
+- 已有本地仓库：设置 `$env:DHK_REPO_DIR='D:\path\to\dev-harness-kit'` 后执行同一条命令。
+
+**在目标项目中启用**：新开 CLI 会话 → `/dev-harness-kit`（或说"给这个项目初始化 AI 工作层"）。安装过程的对话与报告默认使用中文（跟随输入语言；仅输入命令时默认中文）。安装完成后 agent 会询问一次是否做证据式记忆初始化（只记录可验证的构建/测试命令与模块根，逐条带证据路径）。
+
+**确定性脚本（可人工审查）**：
 
 ```bash
 git clone https://github.com/Wingstofree/dev-harness-kit.git
@@ -67,7 +67,7 @@ node /path/to/dev-harness-kit/bin/doctor.mjs                # 安装后自检
 
 ### 更新与卸载
 
-- 更新：`git pull` 后重跑 `bootstrap.mjs --apply`（幂等）与 `doctor.mjs`。
+- 更新：一行安装的副本没有 git——删除 `%USERPROFILE%\.dev-harness-kit` 后重跑安装命令；自行 clone 的副本用 `git pull`，再重跑 `bootstrap.mjs --apply` 与 `doctor.mjs`。
 - 卸载：删除上表文件，并从 `.qoder/settings.json` 移除对应 hooks 条目。
 
 ---
@@ -100,13 +100,18 @@ Design stance:
 
 ### Quick start
 
-Option A (recommended): install this repo as a user-level skill, open a new session in the target project, and ask the agent to "bootstrap the AI work layer".
+**One-command install (Windows, PowerShell)** — downloads to `%USERPROFILE%\.dev-harness-kit` and registers the global skill, so `/dev-harness-kit` is ready in any new session:
 
-The bootstrap conversation defaults to Chinese unless you use another language; script output is Chinese.
+```powershell
+irm https://raw.githubusercontent.com/Wingstofree/dev-harness-kit/main/install.ps1 | iex
+```
 
-After installation, an optional evidence-based memory seed can be created: a `project-map.md` recording only verifiable build/test commands and module roots, each with an evidence path. No guesses, reviews or business descriptions are written.
+- Restricted network: set `$env:DHK_ZIP_URL` to a reachable zip, then run the same command;
+- Existing local checkout: set `$env:DHK_REPO_DIR='D:\path\to\dev-harness-kit'` and run the same command.
 
-Option B (deterministic scripts):
+**Use in a target project**: open a new CLI session and run `/dev-harness-kit` (or say "bootstrap the AI work layer"). The bootstrap conversation defaults to Chinese unless you use another language. After installation the agent asks once whether to create an evidence-based memory seed (only verifiable build/test commands and module roots, each with an evidence path).
+
+**Deterministic scripts (auditable)**:
 
 ```bash
 git clone https://github.com/Wingstofree/dev-harness-kit.git
@@ -129,5 +134,5 @@ node /path/to/dev-harness-kit/bin/doctor.mjs
 
 ### Update & uninstall
 
-- Update: `git pull`, then re-run `bootstrap.mjs --apply` (idempotent) and `doctor.mjs`.
+- Update: the one-command copy has no git — delete `%USERPROFILE%\.dev-harness-kit` and re-run the install command; a local clone can `git pull`, then re-run `bootstrap.mjs --apply` and `doctor.mjs`.
 - Uninstall: delete the installed files and remove the corresponding hook entries from `.qoder/settings.json`.

@@ -1,0 +1,85 @@
+{
+  "name": "dev-harness-kit",
+  "version": "0.2.0",
+  "description": "Bootstrap a lightweight, file-based AI work layer into any project.",
+  "components": [
+    {
+      "type": "template",
+      "id": "agents-md",
+      "source": "templates/AGENTS.md.tpl",
+      "target": "AGENTS.md"
+    },
+    {
+      "type": "template",
+      "id": "memory-index",
+      "source": "templates/MEMORY.md.tpl",
+      "target": ".qoder/memory/MEMORY.md"
+    },
+    {
+      "type": "template",
+      "id": "active-context",
+      "source": "templates/active-context.md.tpl",
+      "target": ".qoder/memory/active-context.md"
+    },
+    {
+      "type": "template",
+      "id": "gitignore-block",
+      "source": "templates/gitignore.block",
+      "target": ".gitignore",
+      "mode": "append-block"
+    },
+    {
+      "type": "template",
+      "id": "settings",
+      "source": "templates/settings.json.tpl",
+      "target": ".qoder/settings.json",
+      "mode": "merge-hooks"
+    },
+    {
+      "type": "script",
+      "id": "auto-git-add",
+      "source": "scripts/auto-git-add.mjs",
+      "target": ".qoder/hooks/auto-git-add.mjs",
+      "platforms": ["win32", "darwin", "linux"]
+    },
+    {
+      "type": "script",
+      "id": "memory-ledger",
+      "source": "scripts/memory-ledger.mjs",
+      "target": ".qoder/hooks/memory-ledger.mjs",
+      "platforms": ["win32", "darwin", "linux"]
+    },
+    {
+      "type": "script",
+      "id": "inject-context",
+      "source": "scripts/inject-context.mjs",
+      "target": ".qoder/hooks/inject-context.mjs",
+      "platforms": ["win32", "darwin", "linux"]
+    },
+    {
+      "type": "script",
+      "id": "notify",
+      "source": "scripts/notify.ps1",
+      "target": ".qoder/hooks/notify.ps1",
+      "platforms": ["win32"]
+    },
+    {
+      "type": "mcp",
+      "id": "ssh-manager",
+      "source": "mcp/ssh-manager.json.tpl",
+      "handledBy": "agent"
+    },
+    {
+      "type": "mcp",
+      "id": "mysql",
+      "source": "mcp/mysql.json.tpl",
+      "handledBy": "agent"
+    },
+    {
+      "type": "skill",
+      "id": "req-clarify",
+      "source": "skills/req-clarify",
+      "handledBy": "agent"
+    }
+  ]
+}

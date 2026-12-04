@@ -1,6 +1,6 @@
 ---
 name: dev-harness-kit
-description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入口、索引式记忆、git 自动暂存与 Windows 完成提醒 hooks、gitignore 卫生），可选安装 SSH/MySQL MCP 与通用工作流 skill。当用户要求给项目初始化/安装 AI 工作层、复用 harness、bootstrap harness、搭建项目记忆与钩子时使用。只安装机制与模板，不携带领域知识或真实凭据。
+description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 入口与不可协商规则、索引式记忆与会话接力、确定性 hooks、doctor 自检），可选安装 SSH/MySQL MCP 与通用工作流 skill。当用户要求给项目初始化/安装 AI 工作层、复用 harness、bootstrap harness、搭建项目记忆与钩子时使用。只安装机制与模板，不携带领域知识或真实凭据。
 ---
 
 # Dev Harness Kit（项目引导安装器）
@@ -12,18 +12,23 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入�
 1. 确认项目根：`git rev-parse --show-toplevel`。不在 git 仓库内时停止，向用户说明原因。
 2. 记录平台：仅 Windows 安装完成提醒（`notify.ps1`）；其他平台跳过并在最终报告中注明。
 3. 只读清点现状：`AGENTS.md` / `CLAUDE.md`、`.qoder/settings.json`、`.qoder/settings.local.json`（含 `mcpServers`）、`.qoder/hooks/`、`.qoder/memory/`、`.gitignore`。
-4. 先输出安装计划（创建/合并/跳过清单）。任何目标文件已存在时逐项询问用户，不覆盖。
+4. 先输出安装计划。推荐先跑确定性脚本（相对本 SKILL.md 所在目录解析）：
+   `node bin/bootstrap.mjs --project <项目根> --dry-run`
+   脚本只读、不改文件；把它输出并入计划，冲突项（`SKIP-EXISTS` / `SKIP-CONFLICT`）按 §1 逐项询问用户。
 
 ## 1. 生成与合并
 
-模板相对本 SKILL.md 所在目录解析（`templates/`、`scripts/`），不相对 shell 工作目录。
+模板相对本 SKILL.md 所在目录解析（`templates/`、`scripts/`），不相对 shell 工作目录。优先执行 `node bin/bootstrap.mjs --project <项目根> --apply` 完成下列安装；脚本不读凭据、不执行 git add/commit。
 
 | 目标 | 来源 | 冲突策略 |
 |---|---|---|
-| `AGENTS.md` | `templates/AGENTS.md.tpl` | 已存在：展示差异，询问合并或跳过 |
+| `AGENTS.md` | `templates/AGENTS.md.tpl`（含不可协商规则） | 已存在：展示差异，询问合并或跳过 |
 | `.gitignore` 追加块 | `templates/gitignore.block` | 已含等价内容则跳过 |
 | `.qoder/memory/MEMORY.md` | `templates/MEMORY.md.tpl` | 目录已存在：只补 `MEMORY.md`，不重建、不删旧主题文件 |
+| `.qoder/memory/active-context.md` | `templates/active-context.md.tpl` | 已存在则跳过（会话接力文件） |
 | `.qoder/hooks/auto-git-add.mjs` | `scripts/auto-git-add.mjs` | 同名文件已存在：询问后再覆盖 |
+| `.qoder/hooks/memory-ledger.mjs` | `scripts/memory-ledger.mjs` | 同上 |
+| `.qoder/hooks/inject-context.mjs` | `scripts/inject-context.mjs` | 同上 |
 | `.qoder/hooks/notify.ps1`（仅 Windows） | `scripts/notify.ps1` | 同上 |
 | `.qoder/settings.json` | `templates/settings.json.tpl` | 已存在：按 hook `name` 去重合并缺失条目，保留用户现有配置 |
 
@@ -69,18 +74,15 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入�
 
 ## 4. 验证（必须执行）
 
-1. `node --check .qoder/hooks/auto-git-add.mjs`
-2. Windows 下校验 PowerShell 语法：
-   `powershell -NoProfile -Command "$null=[scriptblock]::Create([IO.File]::ReadAllText('<项目根>/.qoder/hooks/notify.ps1'))"`
-3. 校验 `.qoder/settings.json` 可被 JSON 解析：
-   `node -e "JSON.parse(require('fs').readFileSync('.qoder/settings.json','utf8'))"`
-4. `git status --porcelain` 确认 `.qoder/`、`.agents/` 不再出现（忽略已生效）。
-5. 若安装了 MCP：确认写入的 settings 文件 JSON 合法且仍被 git 忽略。
-6. 输出安装报告：已安装、已合并、已跳过（含原因）、平台限制。
+1. 首选自检脚本：`node bin/doctor.mjs --project <项目根>`，要求 "All required checks passed"。
+2. 脚本不可用时手工核对：`node --check` 各 hook 脚本；`.qoder/settings.json` 可 JSON 解析；Windows 下 `notify.ps1` 语法通过；`git status --porcelain` 不出现 `.qoder/`、`.agents/`。
+3. 若安装了 MCP：确认写入的 settings 文件 JSON 合法且仍被 git 忽略。
+4. 输出安装报告：已安装、已合并、已跳过（含原因）、平台限制。
 
 ## 5. 交付说明
 
-- 下次会话起生效：先读 `.qoder/memory/MEMORY.md`，按任务只读 1–3 个主题文件。
+- 下次会话起生效：会话开始自动注入 `active-context.md`；随后先读 `MEMORY.md` 索引，按任务只读 1–3 个主题文件。
+- `PreCompact` / `Stop` 时自动向 `.qoder/memory/.ledger.log` 追加一行会话台账（零判断，仅供追溯）。
 - 记忆归档规则见 `references/principles.md`；真实落地案例见 `references/worked-example.md`。
 - 卸载：删除上表生成的文件，并从 `settings.json` 移除对应 hooks 条目。
 

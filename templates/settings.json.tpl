@@ -10,6 +10,16 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .qoder/hooks/inject-context.mjs",
+            "name": "inject-active-context",
+            "timeout": 10
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -24,6 +34,18 @@
         ]
       }
     ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .qoder/hooks/memory-ledger.mjs",
+            "name": "memory-ledger-precompact",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -32,6 +54,16 @@
             "command": "node .qoder/hooks/auto-git-add.mjs stage",
             "name": "auto-git-add-stage",
             "timeout": 30
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .qoder/hooks/memory-ledger.mjs",
+            "name": "memory-ledger-stop",
+            "timeout": 15
           }
         ]
       },

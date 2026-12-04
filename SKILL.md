@@ -1,17 +1,17 @@
 ---
 name: dev-harness-kit
-description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入口、索引式记忆、git 自动暂存与 Windows 完成提醒 hooks、gitignore 卫生）。当用户要求给项目初始化/安装 AI 工作层、复用 harness、bootstrap harness、搭建项目记忆与钩子时使用。只安装机制与模板，不携带领域知识。
+description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入口、索引式记忆、git 自动暂存与 Windows 完成提醒 hooks、gitignore 卫生），可选安装 SSH/MySQL MCP 与通用工作流 skill。当用户要求给项目初始化/安装 AI 工作层、复用 harness、bootstrap harness、搭建项目记忆与钩子时使用。只安装机制与模板，不携带领域知识或真实凭据。
 ---
 
 # Dev Harness Kit（项目引导安装器）
 
-把一套轻量、文件式、证据驱动的 AI 工作层装进当前项目。目标是让本项目会话具备：指针式入口、按需加载的记忆、确定性的零判断钩子。只安装机制，不写领域 skill、不改 MCP 配置、不提交 git。
+把一套轻量、文件式、证据驱动的 AI 工作层装进当前项目。目标是让本项目会话具备：指针式入口、按需加载的记忆、确定性的零判断钩子。只安装机制，不写领域 skill、不提交 git。
 
 ## 0. 前置检查
 
 1. 确认项目根：`git rev-parse --show-toplevel`。不在 git 仓库内时停止，向用户说明原因。
 2. 记录平台：仅 Windows 安装完成提醒（`notify.ps1`）；其他平台跳过并在最终报告中注明。
-3. 只读清点现状：`AGENTS.md` / `CLAUDE.md`、`.qoder/settings.json`、`.qoder/hooks/`、`.qoder/memory/`、`.gitignore`。
+3. 只读清点现状：`AGENTS.md` / `CLAUDE.md`、`.qoder/settings.json`、`.qoder/settings.local.json`（含 `mcpServers`）、`.qoder/hooks/`、`.qoder/memory/`、`.gitignore`。
 4. 先输出安装计划（创建/合并/跳过清单）。任何目标文件已存在时逐项询问用户，不覆盖。
 
 ## 1. 生成与合并
@@ -33,7 +33,41 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入�
 - hooks 命令一律用项目根相对路径，例如 `node .qoder/hooks/auto-git-add.mjs baseline`。
 - 平台不是 Windows 时，从 settings 中省略 notify 条目，其余照装。
 
-## 2. 验证（必须执行）
+## 2. 随附 skill（可选）
+
+`skills/` 是随包分发的通用工作流 skill 快照，不含领域知识。当前包含：
+
+| skill | 作用 |
+|---|---|
+| `req-clarify` | 需求澄清：批量提问确认边界，明确后才进入实现 |
+
+安装规则（逐个判断）：
+
+1. 先查本机任一 skill 根是否已有同名 skill：`~/.agents/skills/`、`~/.qoder/skills/`、`~/.claude/skills/`、项目 `.agents/skills/`、项目 `.qoder/skills/`。
+2. 已存在则跳过并报告位置；同名但内容不同时展示差异并询问，不静默覆盖。
+3. 不存在时，经用户确认后复制到 `~/.agents/skills/<name>/`（用户级，跨项目可用）；不装入项目仓库路径。
+4. `skills/` 只是分发快照；本机已有全局正本时以正本为准，快照用于新机器/新成员首次安装。
+
+## 3. 选装 MCP（SSH / MySQL）
+
+`mcp/` 只提供脱敏的启动模板，不含任何地址、账号或密码：
+
+| 模板 | 对应 MCP | 启动方式 |
+|---|---|---|
+| `mcp/ssh-manager.json.tpl` | SSH 服务器管理（命令执行/文件传输，高风险工具面） | `npx -y mcp-ssh-manager` |
+| `mcp/mysql.json.tpl` | MySQL 只读查询（每环境一个条目，如 dev/prod） | `npx -y mysql-mcp-server` + env |
+
+安装规则：
+
+1. 先问用户要不要装、装哪个、写到哪里：默认写目标项目 `.qoder/settings.local.json` 的 `mcpServers`（已被 gitignore 忽略）；用户明确要全局时才写 `~/.qoder/settings.json`。
+2. 真实值（host/端口/账号/密码/库名）必须由用户当场提供，只写入上述本地文件；严禁写入仓库文件、skill、记忆或任何输出内容。
+3. SSH 服务器清单与凭据由 mcp-ssh-manager 自己的加密 vault 管理；MCP 条目只负责启动，不承载主机信息。
+4. MySQL 建议每个环境独立条目（如 `mysql-dev`、`mysql-prod`），生产环境只用只读账号。
+5. 装完验证：对应 settings 文件可 JSON 解析，且 `git status` 不出现该文件。
+
+细节与卸载方式见 `references/mcp-servers.md`。
+
+## 4. 验证（必须执行）
 
 1. `node --check .qoder/hooks/auto-git-add.mjs`
 2. Windows 下校验 PowerShell 语法：
@@ -41,21 +75,22 @@ description: 给任意项目初始化轻量 AI 工作层（AGENTS.md 指针入�
 3. 校验 `.qoder/settings.json` 可被 JSON 解析：
    `node -e "JSON.parse(require('fs').readFileSync('.qoder/settings.json','utf8'))"`
 4. `git status --porcelain` 确认 `.qoder/`、`.agents/` 不再出现（忽略已生效）。
-5. 输出安装报告：已安装、已合并、已跳过（含原因）、平台限制。
+5. 若安装了 MCP：确认写入的 settings 文件 JSON 合法且仍被 git 忽略。
+6. 输出安装报告：已安装、已合并、已跳过（含原因）、平台限制。
 
-## 3. 交付说明
+## 5. 交付说明
 
 - 下次会话起生效：先读 `.qoder/memory/MEMORY.md`，按任务只读 1–3 个主题文件。
 - 记忆归档规则见 `references/principles.md`；真实落地案例见 `references/worked-example.md`。
 - 卸载：删除上表生成的文件，并从 `settings.json` 移除对应 hooks 条目。
 
-## 4. 明确不做
+## 6. 明确不做
 
-- 不写任何领域开发规范 skill（领域知识由各项目自行沉淀）。
-- 不修改 MCP 服务器、权限策略与模型配置。
+- 不写任何领域开发规范 skill（领域知识由各项目自行沉淀；随附通用工作流 skill 见 §2）。
+- 默认不修改 MCP 服务器、权限策略与模型配置；用户明确选择时按 §3 安装 MCP（凭据只进被忽略的本地文件）。
 - 不执行 `git add` / `git commit`。
 
-## 5. 何时不用
+## 7. 何时不用
 
 - 项目不是 git 仓库，或用户只想要单点配置（如只要记忆不要 hooks）。
 - 目标机器非 Windows 且用户坚持要求完成提醒。
